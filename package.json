@@ -1,0 +1,1 @@
+{"description":"The Booth — DJ song-request app. Guests scan a QR code or search the party name, request songs from their phones, and requests land live in the DJ queue.","engines":{"node":">=18"},"license":"UNLICENSED","main":"server.js","name":"the-booth","private":true,"scripts":{"start":"node server.js"},"version":"1.0.0"}

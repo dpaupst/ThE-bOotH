@@ -1,0 +1,13 @@
+# The Booth on Render (free web service)
+# Render runs `node server.js` and gives the app a permanent URL like
+# https://the-booth-xxxx.onrender.com — the same URL forever, across restarts.
+services:
+  - type: web
+    name: the-booth
+    env: node
+    plan: free
+    startCommand: node server.js
+    healthCheckPath: /api/events
+    envVars:
+      - key: NODE_ENV
+        value: production
