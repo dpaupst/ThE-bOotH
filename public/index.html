@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>The Booth — Request a Song</title>
+<link href="https://fonts.googleapis.com/css2?family=Rubik+Spray+Paint&family=Permanent+Marker&display=swap" rel="stylesheet">
+<script src="/qrcode.min.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, "Segoe UI", Roboto, Arial, sans-serif; color: #fff; min-height: 100vh;
+    background:
+      radial-gradient(circle at 8% 10%, rgba(255,46,136,.4), transparent 24%),
+      radial-gradient(circle at 90% 6%, rgba(0,229,192,.32), transparent 22%),
+      radial-gradient(circle at 94% 80%, rgba(255,213,0,.3), transparent 24%),
+      radial-gradient(circle at 4% 88%, rgba(139,43,255,.38), transparent 24%),
+      radial-gradient(circle at 55% 45%, rgba(255,107,0,.14), transparent 42%),
+      #12081f; }
+  .wrap { max-width: 560px; margin: 0 auto; padding: 20px 16px 48px; }
+  .hidden { display: none !important; }
+
+  /* ---- graffiti header (guest + home) ---- */
+  .graffiti { text-align: center; padding: 18px 0 8px; }
+  .graffiti::after { content: ''; display: block; height: 16px; margin: 8px 24px 0;
+    background:
+      radial-gradient(circle at 12% 0, #ff2e88 6px, transparent 7px),
+      radial-gradient(circle at 32% 0, #00e5c0 8px, transparent 9px),
+      radial-gradient(circle at 55% 0, #ffd500 6px, transparent 7px),
+      radial-gradient(circle at 76% 0, #ff6b00 8px, transparent 9px),
+      radial-gradient(circle at 92% 0, #a6ff00 6px, transparent 7px);
+    background-repeat: no-repeat; }
+  .graffiti h1 {
+    font-family: 'Rubik Spray Paint', 'Permanent Marker', cursive;
+    font-size: 64px; line-height: .95; font-weight: 400; font-style: normal;
+    letter-spacing: 0;
+    background: linear-gradient(90deg, #ffd500, #ff2e88 28%, #00e5c0 52%, #ff6b00 76%, #a6ff00);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    filter: drop-shadow(3px 3px 0 rgba(0,0,0,.6));
+    transform: rotate(-3deg);
+  }
+  .graffiti h1 .b2 { color: transparent; text-shadow: none; }
+  .tagline { text-align: center; color: #c9b8e8; font-size: 15px; margin: 10px 0 4px; }
+  .upbeat {
+    margin: 14px 0; padding: 12px; text-align: center; font-family: 'Permanent Marker', cursive; font-weight: 400; font-size: 20px;
+    background: linear-gradient(90deg, #ff2e88, #ff6b00, #ffd500, #a6ff00, #00e5c0);
+    color: #12081f; border-radius: 12px; box-shadow: 0 4px 0 rgba(0,0,0,.4);
+    transform: rotate(-1deg);
+  }
+  .card { background: #1e1032; border: 3px solid #ff2e88; border-radius: 16px; padding: 18px; margin-top: 16px; box-shadow: 5px 5px 0 #00e5c0; }
+  .card h2 { font-family: 'Permanent Marker', cursive; font-weight: 400; font-size: 22px; margin-bottom: 6px; color: #ffd500; }
+  .card p.sub { color: #c9b8e8; font-size: 14px; margin-bottom: 12px; }
+  label { display: block; font-size: 13px; font-weight: 700; color: #c9b8e8; margin: 12px 0 5px; }
+  input[type=text], input[type=search] {
+    width: 100%; padding: 13px 14px; font-size: 17px; border-radius: 10px;
+    border: 2px solid #4a2a7a; background: #12081f; color: #fff; outline: none;
+  }
+  input:focus { border-color: #ff2e88; }
+  .btn {
+    display: block; width: 100%; padding: 15px; margin-top: 16px; font-family: 'Permanent Marker', cursive; font-size: 19px; font-weight: 400; letter-spacing: 1px;
+    border: none; border-radius: 12px; cursor: pointer; color: #12081f;
+    background: linear-gradient(90deg, #ffd500, #ff6b00); box-shadow: 0 4px 0 rgba(0,0,0,.45);
+  }
+  .btn:active { transform: translateY(2px); box-shadow: none; }
+  .btn.pink { background: linear-gradient(90deg, #ff2e88, #8b2bff); color: #fff; }
+  .btn.teal { background: linear-gradient(90deg, #00e5c0, #a6ff00); }
+  .btn.ghost { background: transparent; border: 2px solid #4a2a7a; color: #c9b8e8; box-shadow: none; font-size: 15px; padding: 11px; }
+  .btn.danger { background: #3a1020; border: 2px solid #ff2e88; color: #ff8fb8; box-shadow: none; font-size: 15px; padding: 11px; }
+  .msg { margin-top: 12px; padding: 11px 13px; border-radius: 10px; font-size: 15px; display: none; }
+  .msg.ok { display: block; background: #0c3d2e; border: 1px solid #00e5c0; color: #b8ffe9; }
+  .msg.err { display: block; background: #3d0c1e; border: 1px solid #ff2e88; color: #ffc2d6; }
+  .party { display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    background: #12081f; border: 2px solid #4a2a7a; border-radius: 12px; padding: 13px 14px; margin-top: 10px; }
+  .party b { font-size: 17px; }
+  .party span { color: #c9b8e8; font-size: 13px; }
+  .party .join { flex: 0 0 auto; padding: 9px 16px; border-radius: 9px; border: none; font-weight: 800;
+    background: #ffd500; color: #12081f; cursor: pointer; font-size: 15px; }
+  .event-name { text-align: center; font-family: 'Rubik Spray Paint', 'Permanent Marker', cursive; font-size: 34px; font-weight: 400; color: #ffd500; margin-top: 6px;
+    text-shadow: 2px 2px 0 #ff2e88; }
+  .event-code { text-align: center; color: #c9b8e8; font-size: 14px; margin-top: 4px; }
+  .event-code b { color: #00e5c0; font-size: 17px; letter-spacing: 2px; }
+  .mine { margin-top: 10px; font-size: 14px; color: #c9b8e8; }
+  .mine b { color: #fff; }
+
+  /* ---- DJ view: clean ---- */
+  .dj { background: #0e0e12; }
+  .dj .wrap { max-width: 680px; }
+  .dj h1 { font-size: 28px; color: #fff; text-align: left; font-style: normal; text-shadow: none; transform: none; letter-spacing: 0; }
+  .dj .card { background: #1a1a20; border-color: #2c2c36; }
+  .dj .card h2 { color: #fff; }
+  .dj input[type=text] { background: #0e0e12; border-color: #3a3a46; }
+  .dj .btn { background: #ffd500; box-shadow: none; }
+  .qr-box { background: #fff; border-radius: 14px; padding: 14px; width: fit-content; margin: 14px auto; }
+  .qr-box table { border-collapse: collapse; }
+  .qr-box td { padding: 0; }
+  .link-row { display: flex; gap: 8px; margin-top: 10px; }
+  .link-row input { flex: 1; font-size: 14px; padding: 10px; }
+  .link-row button { flex: 0 0 auto; padding: 10px 14px; border-radius: 9px; border: none; background: #2c2c36; color: #fff; font-weight: 700; cursor: pointer; }
+  .big-code { text-align: center; font-size: 34px; font-weight: 900; letter-spacing: 6px; color: #ffd500; margin: 6px 0; }
+  .q-item { background: #14141a; border: 1px solid #2c2c36; border-radius: 12px; padding: 13px; margin-top: 10px; }
+  .q-item .song { font-size: 17px; font-weight: 700; }
+  .q-item .meta { font-size: 13px; color: #9a9aad; margin-top: 3px; }
+  .badge { display: inline-block; font-size: 11px; font-weight: 800; padding: 3px 8px; border-radius: 20px; margin-left: 6px; vertical-align: 2px; }
+  .badge.pending { background: #3a2f00; color: #ffd500; }
+  .badge.accepted { background: #003d2e; color: #00e5c0; }
+  .badge.playing { background: #3d0c5e; color: #d9a7ff; }
+  .badge.played { background: #222; color: #888; }
+  .badge.declined, .badge.skipped { background: #3d0c1e; color: #ff8fb8; }
+  .q-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .q-actions button { padding: 8px 12px; border-radius: 8px; border: 1px solid #3a3a46; background: #22222a; color: #fff; font-size: 13px; font-weight: 700; cursor: pointer; }
+  .q-actions button.go { background: #00a86b; border-color: #00a86b; }
+  .q-actions button.no { background: #5e1230; border-color: #5e1230; }
+  .empty { text-align: center; color: #9a9aad; padding: 22px 0 8px; font-size: 15px; }
+  .row-between { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .small { font-size: 13px; color: #9a9aad; }
+  .topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .topbar a { color: #c9b8e8; font-size: 14px; text-decoration: none; }
+</style>
+</head>
+<body>
+<div class="wrap" id="app">
+
+  <!-- ============ HOME / FIND PARTY ============ -->
+  <div id="view-home">
+    <div class="graffiti"><h1>THE <span class="b2">BOOTH</span></h1></div>
+    <p class="tagline">Request songs from your phone. The DJ stays in control.</p>
+    <div class="upbeat">UPBEAT ONLY &mdash; NO SLOW SONGS</div>
+
+    <div class="card">
+      <h2>Find your party</h2>
+      <p class="sub">Search for the party name, or type in the 4-letter party code.</p>
+      <label for="search">Party name or code</label>
+      <input type="search" id="search" placeholder="e.g. NAV Christmas Party" autocomplete="off">
+      <button class="btn" id="btn-search">Search</button>
+      <div class="msg err" id="search-msg"></div>
+      <div id="party-list"></div>
+    </div>
+
+    <button class="btn ghost" id="btn-dj">I&rsquo;m the DJ &mdash; start an event</button>
+  </div>
+
+  <!-- ============ GUEST ============ -->
+  <div id="view-guest" class="hidden">
+    <div class="graffiti"><h1>THE <span class="b2">BOOTH</span></h1></div>
+    <div class="event-name" id="guest-event-name"></div>
+    <div class="event-code">Party code: <b id="guest-event-code"></b></div>
+    <div class="upbeat">UPBEAT ONLY &mdash; NO SLOW SONGS</div>
+
+    <div class="card">
+      <h2>Request a song</h2>
+      <p class="sub">The DJ sees it and decides. Upbeat tracks only &mdash; keep the floor moving.</p>
+      <label for="g-song">Song title *</label>
+      <input type="text" id="g-song" placeholder="Song title" maxlength="120" autocomplete="off">
+      <label for="g-artist">Artist</label>
+      <input type="text" id="g-artist" placeholder="Artist (optional)" maxlength="120" autocomplete="off">
+      <label for="g-from">Your name</label>
+      <input type="text" id="g-from" placeholder="Your name (optional)" maxlength="60" autocomplete="off">
+      <button class="btn pink" id="btn-send">Send request</button>
+      <div class="msg ok" id="guest-ok">Sent! The DJ will see it in the queue.</div>
+      <div class="msg err" id="guest-err"></div>
+      <div class="mine hidden" id="guest-mine"><b>Your requests tonight:</b><div id="guest-mine-list"></div></div>
+    </div>
+
+    <button class="btn ghost" id="btn-guest-back">&larr; Find another party</button>
+  </div>
+
+  <!-- ============ DJ ============ -->
+  <div id="view-dj" class="hidden">
+    <div class="topbar"><h1>The Booth &mdash; DJ</h1><a href="#" id="dj-home-link">Guest view &rarr;</a></div>
+
+    <div class="card" id="dj-start-card">
+      <h2>Start a new event</h2>
+      <p class="sub">Type the event name. You get a fresh, empty queue and a QR code for the night.</p>
+      <label for="dj-name">Event name</label>
+      <input type="text" id="dj-name" placeholder="e.g. NAV Christmas Party" maxlength="80" autocomplete="off">
+      <button class="btn" id="btn-start">Start new event</button>
+      <div class="msg err" id="dj-start-err"></div>
+    </div>
+
+    <div id="dj-live" class="hidden">
+      <div class="card">
+        <div class="row-between">
+          <div>
+            <h2 id="dj-event-name"></h2>
+            <div class="small">Party code</div>
+            <div class="big-code" id="dj-event-code"></div>
+          </div>
+          <button class="btn danger" id="btn-end" style="width:auto;margin-top:0;">End event</button>
+        </div>
+        <div class="qr-box" id="qr"></div>
+        <p class="small" style="text-align:center;">Guests scan this, or search the party name on the home page.</p>
+        <label>Guest link (share this anywhere)</label>
+        <div class="link-row">
+          <input type="text" id="guest-link" readonly>
+          <button id="btn-copy">Copy</button>
+        </div>
+        <div class="msg ok" id="copy-ok">Link copied.</div>
+      </div>
+
+      <div class="card">
+        <div class="row-between"><h2>Live queue</h2><span class="small" id="queue-count"></span></div>
+        <div id="queue"></div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const views = ['view-home', 'view-guest', 'view-dj'];
+  function show(view) {
+    views.forEach((v) => $(v).classList.toggle('hidden', v !== view));
+    document.body.classList.toggle('dj', view === 'view-dj');
+    window.scrollTo(0, 0);
+  }
+  function guestUrl(code) { return window.location.origin + '/?event=' + code; }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+
+  let djEvent = null;
+  try { djEvent = JSON.parse(localStorage.getItem('booth-dj-event') || 'null'); } catch (e) {}
+  let djTimer = null;
+
+  // ---------- routing ----------
+  function route() {
+    const params = new URLSearchParams(window.location.search);
+    const ev = params.get('event');
+    const dj = params.get('dj');
+    if (dj) { show('view-dj'); renderDj(); return; }
+    if (ev) { openGuest(ev.toUpperCase()); return; }
+    show('view-home');
+    loadParties('');
+  }
+
+  // ---------- home / search ----------
+  async function loadParties(q) {
+    const list = $('party-list');
+    list.innerHTML = '<p class="small" style="margin-top:10px;">Looking for live parties&hellip;</p>';
+    try {
+      const r = await fetch('/api/events?search=' + encodeURIComponent(q));
+      const d = await r.json();
+      if (!d.events.length) {
+        list.innerHTML = '<p class="empty">No live parties found' + (q ? ' for &ldquo;' + esc(q) + '&rdquo;' : ' right now') + '. Check the code and try again.</p>';
+        return;
+      }
+      list.innerHTML = d.events.map((ev) =>
+        '<div class="party"><div><b>' + esc(ev.name) + '</b><br><span>Code ' + esc(ev.code) + ' &middot; ' + ev.requestCount + ' request' + (ev.requestCount === 1 ? '' : 's') + '</span></div>' +
+        '<button class="join" data-code="' + esc(ev.code) + '">Join</button></div>'
+      ).join('');
+      list.querySelectorAll('.join').forEach((b) => b.onclick = () => { location.href = '/?event=' + b.dataset.code; });
+    } catch (e) {
+      list.innerHTML = '<p class="empty">Could not reach the server. Check your connection and try again.</p>';
+    }
+  }
+
+  $('btn-search').onclick = () => {
+    const q = $('search').value.trim();
+    $('search-msg').classList.remove('err');
+    $('search-msg').textContent = '';
+    loadParties(q);
+  };
+  $('search').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('btn-search').click(); });
+  $('btn-dj').onclick = () => { location.href = '/?dj=1'; };
+
+  // ---------- guest ----------
+  let guestCode = null;
+  let guestTimer = null;
+  const myRequests = [];
+  async function openGuest(code) {
+    guestCode = code;
+    show('view-guest');
+    $('guest-event-name').textContent = 'Loading party…';
+    $('guest-event-code').textContent = code;
+    try {
+      const r = await fetch('/api/events/' + code);
+      if (!r.ok) {
+        $('guest-event-name').textContent = 'Party not found';
+        $('guest-err').textContent = 'No live party with code ' + code + '. Check the code or search the party name.';
+        $('guest-err').classList.add('err');
+        return;
+      }
+      const d = await r.json();
+      $('guest-event-name').textContent = d.event.name;
+      if (d.event.ended) {
+        $('guest-err').textContent = 'This event has ended. Thanks for coming!';
+        $('guest-err').classList.add('err');
+        $('btn-send').disabled = true;
+      }
+    } catch (e) {
+      $('guest-event-name').textContent = 'Could not load party';
+    }
+  }
+
+  $('btn-send').onclick = async () => {
+    const song = $('g-song').value.trim();
+    const artist = $('g-artist').value.trim();
+    const from = $('g-from').value.trim();
+    $('guest-ok').classList.remove('ok');
+    $('guest-err').classList.remove('err');
+    $('guest-err').textContent = '';
+    if (!song) { $('guest-err').textContent = 'Type in the song title first.'; $('guest-err').classList.add('err'); return; }
+    try {
+      const r = await fetch('/api/events/' + guestCode + '/requests', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ song, artist, from }),
+      });
+      const d = await r.json();
+      if (!r.ok) { $('guest-err').textContent = d.error || 'Could not send that. Try again.'; $('guest-err').classList.add('err'); return; }
+      $('guest-ok').classList.add('ok');
+      myRequests.unshift(d.request);
+      $('g-song').value = ''; $('g-artist').value = '';
+      $('guest-mine').classList.remove('hidden');
+      $('guest-mine-list').innerHTML = myRequests.map((x) =>
+        '<div>&#9834; <b>' + esc(x.song) + '</b>' + (x.artist ? ' &mdash; ' + esc(x.artist) : '') + '</div>').join('');
+      setTimeout(() => $('guest-ok').classList.remove('ok'), 4000);
+    } catch (e) {
+      $('guest-err').textContent = 'Could not reach the server. Check your connection and try again.';
+      $('guest-err').classList.add('err');
+    }
+  };
+  $('btn-guest-back').onclick = () => { location.href = '/'; };
+
+  // ---------- DJ ----------
+  function drawQr(code) {
+    const box = $('qr');
+    box.innerHTML = '';
+    try {
+      const qr = qrcode(0, 'M');
+      qr.addData(guestUrl(code));
+      qr.make();
+      box.innerHTML = qr.createImgTag(5, 8);
+    } catch (e) {
+      box.innerHTML = '<p style="color:#000;">QR unavailable</p>';
+    }
+  }
+
+  async function renderDj() {
+    clearInterval(djTimer);
+    if (!djEvent) {
+      $('dj-start-card').classList.remove('hidden');
+      $('dj-live').classList.add('hidden');
+      return;
+    }
+    $('dj-start-card').classList.add('hidden');
+    $('dj-live').classList.remove('hidden');
+    $('dj-event-name').textContent = djEvent.name;
+    $('dj-event-code').textContent = djEvent.code;
+    $('guest-link').value = guestUrl(djEvent.code);
+    drawQr(djEvent.code);
+    const load = async () => {
+      try {
+        const r = await fetch('/api/events/' + djEvent.code + '/requests');
+        if (!r.ok) { $('queue').innerHTML = '<p class="empty">Event not found &mdash; it may have ended or the server restarted.</p>'; return; }
+        const d = await r.json();
+        renderQueue(d.requests || []);
+      } catch (e) { /* keep last queue on transient errors */ }
+    };
+    load();
+    djTimer = setInterval(load, 3000);
+  }
+
+  function renderQueue(reqs) {
+    const live = reqs.filter((r) => r.status === 'pending' || r.status === 'accepted' || r.status === 'playing');
+    $('queue-count').textContent = live.length + ' in queue';
+    if (!reqs.length) { $('queue').innerHTML = '<p class="empty">No requests yet. Guests scan the QR or search the party name.</p>'; return; }
+    $('queue').innerHTML = reqs.map((r) => {
+      let actions = '';
+      if (r.status === 'pending') actions = '<button data-a="accept" class="go">Accept</button><button data-a="decline" class="no">Decline</button>';
+      else if (r.status === 'accepted') actions = '<button data-a="play" class="go">Play now</button><button data-a="skip">Skip</button>';
+      else if (r.status === 'playing') actions = '<button data-a="played" class="go">Mark played</button><button data-a="skip">Skip</button>';
+      else if (r.status === 'declined' || r.status === 'skipped') actions = '<button data-a="requeue">Back to queue</button>';
+      else if (r.status === 'played') actions = '<button data-a="requeue">Play again</button>';
+      actions += '<button data-a="remove">Remove</button>';
+      return '<div class="q-item"><div class="song">' + esc(r.song) +
+        '<span class="badge ' + r.status + '">' + r.status.toUpperCase() + '</span></div>' +
+        '<div class="meta">' + (r.artist ? esc(r.artist) + ' &middot; ' : '') + (r.from ? 'from ' + esc(r.from) + ' &middot; ' : '') +
+        new Date(r.createdAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) + '</div>' +
+        '<div class="q-actions" data-id="' + r.id + '">' + actions + '</div></div>';
+    }).join('');
+    document.querySelectorAll('.q-actions button').forEach((b) => {
+      b.onclick = async () => {
+        const id = b.parentElement.dataset.id;
+        const a = b.dataset.a;
+        await fetch('/api/events/' + djEvent.code + '/requests/' + id + '/' + a, { method: 'POST' });
+        renderDjSoon();
+      };
+    });
+  }
+  let djSoon = null;
+  function renderDjSoon() { clearTimeout(djSoon); djSoon = setTimeout(() => { if (djEvent) renderDj(); }, 300); }
+
+  $('btn-start').onclick = async () => {
+    const name = $('dj-name').value.trim();
+    $('dj-start-err').classList.remove('err');
+    $('dj-start-err').textContent = '';
+    if (!name) { $('dj-start-err').textContent = 'Type in the event name first.'; $('dj-start-err').classList.add('err'); return; }
+    try {
+      const r = await fetch('/api/events', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name }) });
+      const d = await r.json();
+      if (!r.ok) { $('dj-start-err').textContent = d.error || 'Could not start the event.'; $('dj-start-err').classList.add('err'); return; }
+      djEvent = d.event;
+      localStorage.setItem('booth-dj-event', JSON.stringify(djEvent));
+      renderDj();
+    } catch (e) {
+      $('dj-start-err').textContent = 'Could not reach the server. Try again.';
+      $('dj-start-err').classList.add('err');
+    }
+  };
+
+  $('btn-end').onclick = async () => {
+    if (!djEvent || !confirm('End "' + djEvent.name + '"? Guests will no longer be able to request.')) return;
+    await fetch('/api/events/' + djEvent.code + '/end', { method: 'POST' });
+    djEvent = null;
+    localStorage.removeItem('booth-dj-event');
+    clearInterval(djTimer);
+    $('dj-name').value = '';
+    renderDj();
+  };
+
+  $('btn-copy').onclick = async () => {
+    const link = $('guest-link');
+    try { await navigator.clipboard.writeText(link.value); } catch (e) { link.select(); document.execCommand('copy'); }
+    $('copy-ok').classList.add('ok');
+    setTimeout(() => $('copy-ok').classList.remove('ok'), 2500);
+  };
+  $('dj-home-link').onclick = (e) => { e.preventDefault(); location.href = '/'; };
+
+  route();
+})();
+</script>
+</body>
+</html>
