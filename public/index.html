@@ -437,7 +437,7 @@
 
   
  $('btn-tip').onclick = () => $('tip-panel').classList.toggle('hidden');
- $('btn-tip-copy').onclick = async () => { try { await navigator.clipboard.writeText($('tip-email-text').textContent); $('btip-copy').textContent = 'Copied!'; setTimeout(() =$('btn-tip-copy').textContent = 'Copy email', 2000); } catch (e) {} };
+ $('btn-tip-copy').onclick = async () => { try { await navigator.clipboard.writeText($('tip-email-text').textContent); $('btn-tip-copy').textContent = 'Copied!'; setTimeout(() => $('btn-tip-copy').textContent = 'Copy email', 2000); } catch (e) {} };
  route();
 })();
 </script>
