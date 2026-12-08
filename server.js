@@ -23,7 +23,7 @@ function newCode() {
 }
 
 function publicEvent(ev) {
-  return { code: ev.code, name: ev.name, createdAt: ev.createdAt, ended: !!ev.endedAt, requestCount: ev.requests.length };
+  return { code: ev.code, name: ev.name, createdAt: ev.createdAt, ended: !!ev.endedAt, requestCount: ev.requests.length , tipEmail: ev.tipEmail || ''};
 }
 
 function sendJson(res, status, obj) {
@@ -70,7 +70,7 @@ const server = http.createServer(async (req, res) => {
       const name = String(body.name || '').trim().slice(0, 80);
       if (!name) return sendJson(res, 400, { error: 'Event name is required.' });
       const code = newCode();
-      const ev = { code, name, createdAt: Date.now(), endedAt: null, requests: [] };
+      const ev = { code, name, createdAt: Date.now(), endedAt: null, requests: [] , tipEmail: String(body.tipEmail || '').trim().slice(0, 120)};
       events.set(code, ev);
       return sendJson(res, 201, { event: publicEvent(ev) });
     }
