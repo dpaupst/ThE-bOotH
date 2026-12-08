@@ -159,7 +159,13 @@
       <div class="msg err" id="guest-err"></div>
       <div class="mine hidden" id="guest-mine"><b>Your requests tonight:</b><div id="guest-mine-list"></div></div>
     </div>
-
+<button class="btn pink hidden" id="btn-tip">Tip the DJ</button>
+   <div class="card hidden" id="tip-panel" style="margin-top:12px;border-color:#ffe600">
+    <div class="small">Send an e-transfer to:</div>
+    <div id="tip-email-text" style="font-size:20px;font-weight:900;color:#ffe600;word-break:break-all"></div>
+    <div class="small">Send an e-transfer from your banking app to this email to tip the DJ.</div>
+    <button class="btn" id="btn-tip-copy" style="margin-top:10px">Copy email</button>
+   </div>
     <button class="btn ghost" id="btn-guest-back">&larr; Find another party</button>
   </div>
 
@@ -172,7 +178,10 @@
       <p class="sub">Type the event name. You get a fresh, empty queue and a QR code for the night.</p>
       <label for="dj-name">Event name</label>
       <input type="text" id="dj-name" placeholder="e.g. NAV Christmas Party" maxlength="80" autocomplete="off">
-      <button class="btn" id="btn-start">Start new event</button>
+      
+     <label for="dj-tip-email">Tip e-transfer email (optional)</label>
+     <input type="text" id="dj-tip-email" inputmode="email" value="classiksounds@hotmail.com" placeholder="classiksounds@hotmail.com" autocomplete="off">
+     <button class="btn" id="btn-start">Start new event</button>
       <div class="msg err" id="dj-start-err"></div>
     </div>
 
@@ -281,6 +290,7 @@
       }
       const d = await r.json();
       $('guest-event-name').textContent = d.event.name;
+     const tipEmail  = d.event.tipEmail || ''; $('tip-email-text').textContent = tipEmail; $('btn-tip').classList.toggle('hidden', !tipEmail); $('tip-panel').classList.add('hidden');
       if (d.event.ended) {
         $('guest-err').textContent = 'This event has ended. Thanks for coming!';
         $('guest-err').classList.add('err');
@@ -395,7 +405,7 @@
     $('dj-start-err').textContent = '';
     if (!name) { $('dj-start-err').textContent = 'Type in the event name first.'; $('dj-start-err').classList.add('err'); return; }
     try {
-      const r = await fetch('/api/events', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name }) });
+      const r = await fetch('/api/events', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, tipEmail: $('dj-tip-email').value.trim() }) });
       const d = await r.json();
       if (!r.ok) { $('dj-start-err').textContent = d.error || 'Could not start the event.'; $('dj-start-err').classList.add('err'); return; }
       djEvent = d.event;
@@ -425,7 +435,10 @@
   };
   $('dj-home-link').onclick = (e) => { e.preventDefault(); location.href = '/'; };
 
-  route();
+  
+ $('btn-tip').onclick = () => $('tip-panel').classList.toggle('hidden');
+ $('btn-tip-copy').onclick = async () => { try { await navigator.clipboard.writeText($('tip-email-text').textContent); $('btip-copy').textContent = 'Copied!'; setTimeout(() =$('btn-tip-copy').textContent = 'Copy email', 2000); } catch (e) {} };
+ route();
 })();
 </script>
 </body>
