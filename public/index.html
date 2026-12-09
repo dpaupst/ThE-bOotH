@@ -81,6 +81,21 @@
   .mine { margin-top: 10px; font-size: 14px; color: #c9b8e8; }
   .mine b { color: #fff; }
 
+  /* ---- request-received burst (guest): big comic-book BAM! in graffiti style ---- */
+  .burst-overlay { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; padding: 24px; background: rgba(10, 4, 20, .78); cursor: pointer; }
+  .burst {
+    width: min(88vw, 400px); aspect-ratio: 1 / 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 19%;
+    background: linear-gradient(135deg, #ffd500 0%, #ff6b00 34%, #ff2e88 68%, #8b2bff 100%);
+    clip-path: polygon(50.0% 0.0%, 57.0% 14.7%, 69.1% 3.8%, 70.0% 20.1%, 85.4% 14.6%, 79.9% 30.0%, 96.2% 30.9%, 85.3% 43.0%, 100.0% 50.0%, 85.3% 57.0%, 96.2% 69.1%, 79.9% 70.0%, 85.4% 85.4%, 70.0% 79.9%, 69.1% 96.2%, 57.0% 85.3%, 50.0% 100.0%, 43.0% 85.3%, 30.9% 96.2%, 30.0% 79.9%, 14.6% 85.4%, 20.1% 70.0%, 3.8% 69.1%, 14.7% 57.0%, 0.0% 50.0%, 14.7% 43.0%, 3.8% 30.9%, 20.1% 30.0%, 14.6% 14.6%, 30.0% 20.1%, 30.9% 3.8%, 43.0% 14.7%);
+    filter: drop-shadow(5px 6px 0 rgba(0,0,0,.85)) drop-shadow(0 0 26px rgba(255,46,136,.55));
+    transform: rotate(-3deg);
+    animation: burst-pop .28s cubic-bezier(.2, 1.6, .4, 1);
+  }
+  @keyframes burst-pop { from { transform: rotate(-3deg) scale(.45); opacity: 0; } to { transform: rotate(-3deg) scale(1); opacity: 1; } }
+  .burst-text { font-family: 'Rubik Spray Paint', 'Permanent Marker', cursive; font-size: 33px; line-height: 1.08; color: #12081f; text-transform: uppercase; }
+  .burst-song { margin-top: 12px; font-family: 'Permanent Marker', cursive; font-size: 17px; line-height: 1.3; color: #12081f; }
+  .burst-btn { width: min(88vw, 400px); }
+
   /* ---- DJ view: clean ---- */
   .dj { background: #0e0e12; }
   .dj .wrap { max-width: 680px; }
@@ -154,7 +169,6 @@
       <label for="g-from">Your name</label>
       <input type="text" id="g-from" placeholder="Your name (optional)" maxlength="60" autocomplete="off">
       <button class="btn pink" id="btn-send">Send request</button>
-      <div class="msg ok" id="guest-ok">Sent! The DJ will see it in the queue.</div>
       <div class="msg err" id="guest-err"></div>
       <div class="mine hidden" id="guest-mine"><b>Your requests tonight:</b><div id="guest-mine-list"></div></div>
     </div>
@@ -212,6 +226,15 @@
   </div>
 
 </div>
+
+  <!-- ============ REQUEST RECEIVED BURST (guest) ============ -->
+  <div id="burst-overlay" class="burst-overlay hidden">
+    <div class="burst">
+      <div class="burst-text">The DJ&rsquo;s got your request</div>
+      <div class="burst-song" id="burst-song"></div>
+    </div>
+    <button class="btn pink burst-btn" id="btn-burst-again">Send another song</button>
+  </div>
 
 <script>
 (function () {
@@ -303,7 +326,6 @@
     const song = $('g-song').value.trim();
     const artist = $('g-artist').value.trim();
     const from = $('g-from').value.trim();
-    $('guest-ok').classList.remove('ok');
     $('guest-err').classList.remove('err');
     $('guest-err').textContent = '';
     if (!song) { $('guest-err').textContent = 'Type in the song title first.'; $('guest-err').classList.add('err'); return; }
@@ -314,19 +336,39 @@
       });
       const d = await r.json();
       if (!r.ok) { $('guest-err').textContent = d.error || 'Could not send that. Try again.'; $('guest-err').classList.add('err'); return; }
-      $('guest-ok').classList.add('ok');
+      showBurst(song);
       myRequests.unshift(d.request);
       $('g-song').value = ''; $('g-artist').value = '';
       $('guest-mine').classList.remove('hidden');
       $('guest-mine-list').innerHTML = myRequests.map((x) =>
         '<div>&#9834; <b>' + esc(x.song) + '</b>' + (x.artist ? ' &mdash; ' + esc(x.artist) : '') + '</div>').join('');
-      setTimeout(() => $('guest-ok').classList.remove('ok'), 4000);
     } catch (e) {
       $('guest-err').textContent = 'Could not reach the server. Check your connection and try again.';
       $('guest-err').classList.add('err');
     }
   };
   $('btn-guest-back').onclick = () => { location.href = '/'; };
+
+  // ---------- request-received burst (guest) ----------
+  // Big comic-book burst: "THE DJ'S GOT YOUR REQUEST". Says nothing about
+  // accepted or declined — only that the DJ got it. Stays up until the
+  // guest taps it away, with a 12-second fallback so it never blocks the
+  // form forever.
+  let burstTimer = null;
+  function showBurst(song) {
+    $('burst-song').textContent = song ? '\u201C' + song + '\u201D \u2014 the DJ has it.' : '';
+    $('burst-overlay').classList.remove('hidden');
+    clearTimeout(burstTimer);
+    burstTimer = setTimeout(hideBurst, 12000);
+  }
+  function hideBurst() {
+    clearTimeout(burstTimer);
+    $('burst-overlay').classList.add('hidden');
+    const s = $('g-song');
+    if (s) s.focus();
+  }
+  $('burst-overlay').onclick = hideBurst;
+  $('btn-burst-again').onclick = (e) => { e.stopPropagation(); hideBurst(); };
 
   // ---------- DJ ----------
   function drawQr(code) {
