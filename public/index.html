@@ -81,6 +81,12 @@
   .mine { margin-top: 10px; font-size: 14px; color: #c9b8e8; }
   .mine b { color: #fff; }
 
+  /* ---- guest share QR (top of guest request page) ---- */
+  .share-qr { text-align: center; margin: 16px auto 4px; }
+  .share-qr-box { background: #fff; border-radius: 14px; padding: 10px; width: fit-content; margin: 0 auto; border: 3px solid #ff2e88; box-shadow: 4px 4px 0 #00e5c0; transform: rotate(-1deg); }
+  .share-qr-box img { display: block; }
+  .share-qr-caption { font-family: 'Permanent Marker', cursive; font-size: 19px; color: #ffd500; margin-top: 11px; text-shadow: 2px 2px 0 #ff2e88; }
+
   /* ---- request-received burst (guest): big comic-book BAM! in graffiti style ---- */
   .burst-overlay { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; padding: 24px; background: rgba(10, 4, 20, .78); cursor: pointer; animation: burst-wash 4s steps(1, end); }
   .burst {
@@ -194,6 +200,10 @@
     <div class="graffiti"><h1>THE <span class="b2">BOOTH</span></h1></div>
     <div class="event-name" id="guest-event-name"></div>
     <div class="event-code">Party code: <b id="guest-event-code"></b></div>
+    <div id="guest-share-qr" class="share-qr hidden">
+      <div class="share-qr-box" id="guest-qr"></div>
+      <div class="share-qr-caption">Scan to request a song</div>
+    </div>
     <div class="upbeat">UPBEAT ONLY &mdash; NO SLOW SONGS</div>
 
     <div class="card">
@@ -344,18 +354,23 @@
         $('guest-event-name').textContent = 'Party not found';
         $('guest-err').textContent = 'No live party with code ' + code + '. Check the code or search the party name.';
         $('guest-err').classList.add('err');
+        $('guest-share-qr').classList.add('hidden');
         return;
       }
       const d = await r.json();
       $('guest-event-name').textContent = d.event.name;
      const tipEmail  = d.event.tipEmail || ''; $('tip-email-text').textContent = tipEmail; $('btn-tip').classList.toggle('hidden', !tipEmail); $('tip-panel').classList.add('hidden');
+      drawGuestQr(code);
+      $('guest-share-qr').classList.remove('hidden');
       if (d.event.ended) {
         $('guest-err').textContent = 'This event has ended. Thanks for coming!';
         $('guest-err').classList.add('err');
+        $('guest-share-qr').classList.add('hidden');
         $('btn-send').disabled = true;
       }
     } catch (e) {
       $('guest-event-name').textContent = 'Could not load party';
+      $('guest-share-qr').classList.add('hidden');
     }
   }
 
@@ -406,6 +421,23 @@
   }
   $('burst-overlay').onclick = hideBurst;
   $('btn-burst-again').onclick = (e) => { e.stopPropagation(); hideBurst(); };
+
+  // ---------- guest share QR: same party, shareable ----------
+  // Guests who already joined can show this QR to friends — it encodes
+  // guestUrl() for the event they are in, so a scan lands straight in
+  // the same party. It follows the current event code, never a new event.
+  function drawGuestQr(code) {
+    const box = $('guest-qr');
+    box.innerHTML = '';
+    try {
+      const qr = qrcode(0, 'M');
+      qr.addData(guestUrl(code));
+      qr.make();
+      box.innerHTML = qr.createImgTag(6, 8);
+    } catch (e) {
+      box.innerHTML = '<p style="color:#000;">QR unavailable</p>';
+    }
+  }
 
   // ---------- DJ ----------
   function drawQr(code) {
