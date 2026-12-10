@@ -243,6 +243,12 @@
      <input type="text" id="dj-tip-email" inputmode="email" value="classiksounds@hotmail.com" placeholder="classiksounds@hotmail.com" autocomplete="off">
      <button class="btn" id="btn-start">Start new event</button>
       <div class="msg err" id="dj-start-err"></div>
+      <div class="msg" id="dj-note"></div>
+      <div id="dj-resume" class="hidden" style="margin-top:16px;">
+        <h2 style="margin-top:0;">Or pick up a live event</h2>
+        <p class="sub">Already running? Jump back into it &mdash; no new event needed.</p>
+        <div id="dj-resume-list"></div>
+      </div>
     </div>
 
     <div id="dj-live" class="hidden">
@@ -453,11 +459,72 @@
     }
   }
 
+  // If the DJ's saved event is gone (deleted, ended, or wiped before the
+  // persistence fix), the DJ view used to sit on "Event not found" forever
+  // with no way back to the live event. Recover instead: forget the stale
+  // saved event and attach to the newest live event, if there is one.
+  let djRecovering = false;
+  function djNote(msg) {
+    const el = $('dj-note');
+    if (!el) return;
+    el.textContent = msg || '';
+    el.classList.toggle('ok', !!msg); // .msg is display:none until .ok/.err
+  }
+  async function recoverDjEvent(goneName) {
+    if (djRecovering) return;
+    djRecovering = true;
+    clearInterval(djTimer);
+    djEvent = null;
+    try { localStorage.removeItem('booth-dj-event'); } catch (e) {}
+    let attached = null;
+    try {
+      const r = await fetch('/api/events');
+      const d = await r.json();
+      if (r.ok && d.events && d.events.length) attached = d.events[0]; // newest live event first
+    } catch (e) { /* fall through to the start card */ }
+    djRecovering = false;
+    if (attached) {
+      djEvent = attached;
+      try { localStorage.setItem('booth-dj-event', JSON.stringify(djEvent)); } catch (e) {}
+    } else {
+      djNote('Your saved event' + (goneName ? ' "' + goneName + '"' : '') + ' is gone. Start a new event below.');
+    }
+    renderDj();
+  }
+
+  // Offer the DJ a way back into a live event when no event is saved —
+  // e.g. after clearing browser data mid-test — instead of forcing a
+  // brand-new event and stranding the old queue.
+  async function loadDjResume() {
+    const box = $('dj-resume-list');
+    const wrap = $('dj-resume');
+    if (!box || !wrap) return;
+    wrap.classList.add('hidden');
+    box.innerHTML = '';
+    try {
+      const r = await fetch('/api/events');
+      const d = await r.json();
+      if (!r.ok || !d.events || !d.events.length) return;
+      wrap.classList.remove('hidden');
+      box.innerHTML = d.events.map((ev) =>
+        '<div class="party"><div><b>' + esc(ev.name) + '</b><br><span>Code ' + esc(ev.code) + ' &middot; ' + ev.requestCount + ' request' + (ev.requestCount === 1 ? '' : 's') + '</span></div>' +
+        '<button class="join" data-code="' + esc(ev.code) + '" data-name="' + esc(ev.name) + '">Resume</button></div>'
+      ).join('');
+      box.querySelectorAll('.join').forEach((b) => b.onclick = () => {
+        djEvent = { code: b.dataset.code, name: b.dataset.name };
+        try { localStorage.setItem('booth-dj-event', JSON.stringify(djEvent)); } catch (e) {}
+        djNote('');
+        renderDj();
+      });
+    } catch (e) { /* leave the start card as-is */ }
+  }
+
   async function renderDj() {
     clearInterval(djTimer);
     if (!djEvent) {
       $('dj-start-card').classList.remove('hidden');
       $('dj-live').classList.add('hidden');
+      loadDjResume();
       return;
     }
     $('dj-start-card').classList.add('hidden');
@@ -469,8 +536,9 @@
     const load = async () => {
       try {
         const r = await fetch('/api/events/' + djEvent.code + '/requests');
-        if (!r.ok) { $('queue').innerHTML = '<p class="empty">Event not found &mdash; it may have ended or the server restarted.</p>'; return; }
+        if (!r.ok) { recoverDjEvent(djEvent.name); return; }
         const d = await r.json();
+        if (d.event && d.event.ended) { recoverDjEvent(djEvent.name); return; }
         renderQueue(d.requests || []);
       } catch (e) { /* keep last queue on transient errors */ }
     };
