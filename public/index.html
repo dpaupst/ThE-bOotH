@@ -82,34 +82,54 @@
   .mine b { color: #fff; }
 
   /* ---- request-received burst (guest): big comic-book BAM! in graffiti style ---- */
-  .burst-overlay { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; padding: 24px; background: rgba(10, 4, 20, .78); cursor: pointer; }
+  .burst-overlay { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; padding: 24px; background: rgba(10, 4, 20, .78); cursor: pointer; animation: burst-wash 2s steps(1, end); }
   .burst {
-    width: min(88vw, 400px); aspect-ratio: 1 / 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 19%;
+    width: min(88vw, 440px); aspect-ratio: 1 / 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 19%;
     background: linear-gradient(135deg, #ffd500 0%, #ff6b00 34%, #ff2e88 68%, #8b2bff 100%);
     clip-path: polygon(50.0% 0.0%, 57.0% 14.7%, 69.1% 3.8%, 70.0% 20.1%, 85.4% 14.6%, 79.9% 30.0%, 96.2% 30.9%, 85.3% 43.0%, 100.0% 50.0%, 85.3% 57.0%, 96.2% 69.1%, 79.9% 70.0%, 85.4% 85.4%, 70.0% 79.9%, 69.1% 96.2%, 57.0% 85.3%, 50.0% 100.0%, 43.0% 85.3%, 30.9% 96.2%, 30.0% 79.9%, 14.6% 85.4%, 20.1% 70.0%, 3.8% 69.1%, 14.7% 57.0%, 0.0% 50.0%, 14.7% 43.0%, 3.8% 30.9%, 20.1% 30.0%, 14.6% 14.6%, 30.0% 20.1%, 30.9% 3.8%, 43.0% 14.7%);
     filter: drop-shadow(5px 6px 0 rgba(0,0,0,.85)) drop-shadow(0 0 26px rgba(255,46,136,.55));
     transform: rotate(-3deg);
-    animation: burst-pop .28s cubic-bezier(.2, 1.6, .4, 1), burst-flash 2s steps(1, end);
+    animation: burst-pop .28s cubic-bezier(.2, 1.6, .4, 1), burst-flash 2s steps(1, end), burst-pulse .86s ease-in-out .28s 2;
   }
   @keyframes burst-pop { from { transform: rotate(-3deg) scale(.45); opacity: 0; } to { transform: rotate(-3deg) scale(1); opacity: 1; } }
-  /* 2-second colour flash: cycles the starburst through the same 80s Booth
-     palette (yellow, orange, pink, purple, teal, lime), then settles back
-     on the original gradient. Discrete jumps = a flash, not a fade. */
+  /* LOUD 2-second flash: starburst cycles fast through the same 80s Booth
+     palette (yellow, orange, pink, purple, teal, lime) with a big glow,
+     pulses twice, and the screen behind it washes with colour. Then it
+     settles back on the original gradient. Discrete jumps = a flash. */
   @keyframes burst-flash {
-    0%   { background: linear-gradient(135deg, #ffd500 0%, #ff6b00 34%, #ff2e88 68%, #8b2bff 100%);
-           filter: drop-shadow(5px 6px 0 rgba(0,0,0,.85)) drop-shadow(0 0 26px rgba(255,46,136,.6)); }
-    20%  { background: linear-gradient(135deg, #ff2e88 0%, #8b2bff 34%, #00e5c0 68%, #a6ff00 100%);
-           filter: drop-shadow(5px 6px 0 rgba(0,0,0,.85)) drop-shadow(0 0 34px rgba(0,229,192,.65)); }
-    40%  { background: linear-gradient(135deg, #00e5c0 0%, #a6ff00 34%, #ffd500 68%, #ff6b00 100%);
-           filter: drop-shadow(5px 6px 0 rgba(0,0,0,.85)) drop-shadow(0 0 34px rgba(255,213,0,.65)); }
-    60%  { background: linear-gradient(135deg, #ff6b00 0%, #ffd500 34%, #ff2e88 68%, #00e5c0 100%);
-           filter: drop-shadow(5px 6px 0 rgba(0,0,0,.85)) drop-shadow(0 0 34px rgba(255,107,0,.65)); }
-    80%  { background: linear-gradient(135deg, #8b2bff 0%, #ff2e88 34%, #ff6b00 68%, #ffd500 100%);
-           filter: drop-shadow(5px 6px 0 rgba(0,0,0,.85)) drop-shadow(0 0 34px rgba(166,255,0,.65)); }
-    100% { background: linear-gradient(135deg, #ffd500 0%, #ff6b00 34%, #ff2e88 68%, #8b2bff 100%);
-           filter: drop-shadow(5px 6px 0 rgba(0,0,0,.85)) drop-shadow(0 0 26px rgba(255,46,136,.55)); }
+    0%     { background: linear-gradient(135deg, #ffd500 0%, #ff6b00 34%, #ff2e88 68%, #8b2bff 100%);
+             filter: drop-shadow(5px 6px 0 rgba(0,0,0,.85)) drop-shadow(0 0 60px rgba(255,46,136,.8)); }
+    12.5%  { background: linear-gradient(135deg, #ff2e88 0%, #8b2bff 34%, #00e5c0 68%, #a6ff00 100%);
+             filter: drop-shadow(5px 6px 0 rgba(0,0,0,.85)) drop-shadow(0 0 60px rgba(0,229,192,.8)); }
+    25%    { background: linear-gradient(135deg, #00e5c0 0%, #a6ff00 34%, #ffd500 68%, #ff6b00 100%);
+             filter: drop-shadow(5px 6px 0 rgba(0,0,0,.85)) drop-shadow(0 0 60px rgba(255,213,0,.8)); }
+    37.5%  { background: linear-gradient(135deg, #ff6b00 0%, #ffd500 34%, #ff2e88 68%, #00e5c0 100%);
+             filter: drop-shadow(5px 6px 0 rgba(0,0,0,.85)) drop-shadow(0 0 60px rgba(255,107,0,.8)); }
+    50%    { background: linear-gradient(135deg, #8b2bff 0%, #ff2e88 34%, #ff6b00 68%, #ffd500 100%);
+             filter: drop-shadow(5px 6px 0 rgba(0,0,0,.85)) drop-shadow(0 0 60px rgba(166,255,0,.8)); }
+    62.5%  { background: linear-gradient(135deg, #a6ff00 0%, #00e5c0 34%, #8b2bff 68%, #ff2e88 100%);
+             filter: drop-shadow(5px 6px 0 rgba(0,0,0,.85)) drop-shadow(0 0 60px rgba(139,43,255,.8)); }
+    75%    { background: linear-gradient(135deg, #ff2e88 0%, #8b2bff 34%, #00e5c0 68%, #a6ff00 100%);
+             filter: drop-shadow(5px 6px 0 rgba(0,0,0,.85)) drop-shadow(0 0 60px rgba(0,229,192,.8)); }
+    87.5%  { background: linear-gradient(135deg, #ff6b00 0%, #ffd500 34%, #ff2e88 68%, #00e5c0 100%);
+             filter: drop-shadow(5px 6px 0 rgba(0,0,0,.85)) drop-shadow(0 0 60px rgba(255,107,0,.8)); }
+    100%   { background: linear-gradient(135deg, #ffd500 0%, #ff6b00 34%, #ff2e88 68%, #8b2bff 100%);
+             filter: drop-shadow(5px 6px 0 rgba(0,0,0,.85)) drop-shadow(0 0 26px rgba(255,46,136,.55)); }
   }
-  .burst-text { font-family: 'Rubik Spray Paint', 'Permanent Marker', cursive; font-size: 33px; line-height: 1.08; color: #12081f; text-transform: uppercase; }
+  @keyframes burst-pulse {
+    0% { transform: rotate(-3deg) scale(1); }
+    50% { transform: rotate(-3deg) scale(1.07); }
+    100% { transform: rotate(-3deg) scale(1); }
+  }
+  @keyframes burst-wash {
+    0% { background: rgba(10, 4, 20, .78); }
+    20% { background: rgba(60, 4, 40, .8); }
+    40% { background: rgba(4, 50, 44, .8); }
+    60% { background: rgba(60, 48, 4, .8); }
+    80% { background: rgba(40, 4, 70, .8); }
+    100% { background: rgba(10, 4, 20, .78); }
+  }
+  .burst-text { font-family: 'Rubik Spray Paint', 'Permanent Marker', cursive; font-size: 36px; line-height: 1.08; color: #12081f; text-transform: uppercase; }
   .burst-song { margin-top: 12px; font-family: 'Permanent Marker', cursive; font-size: 17px; line-height: 1.3; color: #12081f; }
   .burst-btn { width: min(88vw, 400px); }
 
