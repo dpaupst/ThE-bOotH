@@ -82,19 +82,19 @@
   .mine b { color: #fff; }
 
   /* ---- request-received burst (guest): big comic-book BAM! in graffiti style ---- */
-  .burst-overlay { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; padding: 24px; background: rgba(10, 4, 20, .78); cursor: pointer; animation: burst-wash 2s steps(1, end); }
+  .burst-overlay { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; padding: 24px; background: rgba(10, 4, 20, .78); cursor: pointer; animation: burst-wash 4s steps(1, end); }
   .burst {
     width: min(88vw, 440px); aspect-ratio: 1 / 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 19%;
     background: linear-gradient(135deg, #ffd500 0%, #ff6b00 34%, #ff2e88 68%, #8b2bff 100%);
     clip-path: polygon(50.0% 0.0%, 57.0% 14.7%, 69.1% 3.8%, 70.0% 20.1%, 85.4% 14.6%, 79.9% 30.0%, 96.2% 30.9%, 85.3% 43.0%, 100.0% 50.0%, 85.3% 57.0%, 96.2% 69.1%, 79.9% 70.0%, 85.4% 85.4%, 70.0% 79.9%, 69.1% 96.2%, 57.0% 85.3%, 50.0% 100.0%, 43.0% 85.3%, 30.9% 96.2%, 30.0% 79.9%, 14.6% 85.4%, 20.1% 70.0%, 3.8% 69.1%, 14.7% 57.0%, 0.0% 50.0%, 14.7% 43.0%, 3.8% 30.9%, 20.1% 30.0%, 14.6% 14.6%, 30.0% 20.1%, 30.9% 3.8%, 43.0% 14.7%);
     filter: drop-shadow(5px 6px 0 rgba(0,0,0,.85)) drop-shadow(0 0 26px rgba(255,46,136,.55));
     transform: rotate(-3deg);
-    animation: burst-pop .28s cubic-bezier(.2, 1.6, .4, 1), burst-flash 2s steps(1, end), burst-pulse .86s ease-in-out .28s 2;
+    animation: burst-pop .28s cubic-bezier(.2, 1.6, .4, 1), burst-flash 4s steps(1, end), burst-pulse .86s ease-in-out .28s 4;
   }
   @keyframes burst-pop { from { transform: rotate(-3deg) scale(.45); opacity: 0; } to { transform: rotate(-3deg) scale(1); opacity: 1; } }
-  /* LOUD 2-second flash: starburst cycles fast through the same 80s Booth
+  /* LOUD 4-second flash: starburst cycles through the same 80s Booth
      palette (yellow, orange, pink, purple, teal, lime) with a big glow,
-     pulses twice, and the screen behind it washes with colour. Then it
+     pulses four times, and the screen behind it washes with colour. Then it
      settles back on the original gradient. Discrete jumps = a flash. */
   @keyframes burst-flash {
     0%     { background: linear-gradient(135deg, #ffd500 0%, #ff6b00 34%, #ff2e88 68%, #8b2bff 100%);
