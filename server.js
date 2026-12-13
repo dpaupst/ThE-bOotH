@@ -288,9 +288,23 @@ const server = http.createServer(async (req, res) => {
         const artist = String(body.artist || '').trim().slice(0, 120);
         const from = String(body.from || '').trim().slice(0, 60);
         if (!song) return sendJson(res, 400, { error: 'Song title is required.' });
+        // Duplicate handling: same song+artist already pending/accepted
+        // stays in its spot — bump its count (×2, ×3, ...) instead of
+        // adding a second queue entry. Same id/status, so anything keyed
+        // on request ids (e.g. the Spotify sync) still sees it once.
+        const norm = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+        const dup = ev.requests.find((x) =>
+          (x.status === 'pending' || x.status === 'accepted') &&
+          norm(x.song) === norm(song) && norm(x.artist) === norm(artist));
+        if (dup) {
+          dup.count = (typeof dup.count === 'number' && dup.count >= 1 ? dup.count : 1) + 1;
+          touch(ev);
+          persist();
+          return sendJson(res, 201, { request: dup, duplicate: true });
+        }
         const r = {
           id: 'r' + (++seq) + Date.now().toString(36),
-          song, artist, from, status: 'pending', createdAt: Date.now(),
+          song, artist, from, status: 'pending', createdAt: Date.now(), count: 1,
         };
         ev.requests.push(r);
         touch(ev);
