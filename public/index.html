@@ -163,6 +163,7 @@
   .badge.playing { background: #3d0c5e; color: #d9a7ff; }
   .badge.played { background: #222; color: #888; }
   .badge.declined, .badge.skipped { background: #3d0c1e; color: #ff8fb8; }
+  .badge.count { background: #ffd500; color: #12081f; font-size: 13px; }
   .q-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
   .q-actions button { padding: 8px 12px; border-radius: 8px; border: 1px solid #3a3a46; background: #22222a; color: #fff; font-size: 13px; font-weight: 700; cursor: pointer; }
   .q-actions button.go { background: #00a86b; border-color: #00a86b; }
@@ -394,8 +395,9 @@
       });
       const d = await r.json();
       if (!r.ok) { $('guest-err').textContent = d.error || 'Could not send that. Try again.'; $('guest-err').classList.add('err'); return; }
-      showBurst(song);
-      myRequests.unshift(d.request);
+      showBurst(song, d.duplicate ? d.request.count : 0);
+      const mineIdx = myRequests.findIndex((x) => x.id === d.request.id);
+      if (mineIdx >= 0) myRequests[mineIdx] = d.request; else myRequests.unshift(d.request);
       $('g-song').value = ''; $('g-artist').value = '';
       $('guest-mine').classList.remove('hidden');
       $('guest-mine-list').innerHTML = myRequests.map((x) =>
@@ -413,8 +415,10 @@
   // guest taps it away, with a 12-second fallback so it never blocks the
   // form forever.
   let burstTimer = null;
-  function showBurst(song) {
-    $('burst-song').textContent = song ? '\u201C' + song + '\u201D \u2014 the DJ has it.' : '';
+  function showBurst(song, dupCount) {
+    $('burst-song').textContent = !song ? '' : dupCount > 1
+      ? '\u201C' + song + '\u201D \u2014 already requested, now \u00D7' + dupCount + '. The DJ has it.'
+      : '\u201C' + song + '\u201D \u2014 the DJ has it.';
     $('burst-overlay').classList.remove('hidden');
     clearTimeout(burstTimer);
     burstTimer = setTimeout(hideBurst, 12000);
@@ -559,6 +563,7 @@
       else if (r.status === 'played') actions = '<button data-a="requeue">Play again</button>';
       actions += '<button data-a="remove">Remove</button>';
       return '<div class="q-item"><div class="song">' + esc(r.song) +
+        (r.count > 1 ? '<span class="badge count">&times;' + r.count + '</span>' : '') +
         '<span class="badge ' + r.status + '">' + r.status.toUpperCase() + '</span></div>' +
         '<div class="meta">' + (r.artist ? esc(r.artist) + ' &middot; ' : '') + (r.from ? 'from ' + esc(r.from) + ' &middot; ' : '') +
         new Date(r.createdAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) + '</div>' +
