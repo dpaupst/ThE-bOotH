@@ -381,6 +381,19 @@
     }
   }
 
+  // Persistent per-phone guest id (same phone = same id), sent with each
+  // request so the server can cap requests at 6 per hour per phone.
+  function guestId() {
+    try {
+      let id = localStorage.getItem('booth-guest-id');
+      if (!id) {
+        id = 'g' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+        localStorage.setItem('booth-guest-id', id);
+      }
+      return id;
+    } catch (e) { return ''; }
+  }
+
   $('btn-send').onclick = async () => {
     const song = $('g-song').value.trim();
     const artist = $('g-artist').value.trim();
@@ -391,7 +404,7 @@
     try {
       const r = await fetch('/api/events/' + guestCode + '/requests', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ song, artist, from }),
+        body: JSON.stringify({ song, artist, from, guestId: guestId() }),
       });
       const d = await r.json();
       if (!r.ok) { $('guest-err').textContent = d.error || 'Could not send that. Try again.'; $('guest-err').classList.add('err'); return; }
