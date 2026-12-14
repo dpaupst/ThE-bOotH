@@ -173,6 +173,31 @@
   .small { font-size: 13px; color: #9a9aad; }
   .topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
   .topbar a { color: #c9b8e8; font-size: 14px; text-decoration: none; }
+
+  /* ---- LED light strip around the guest page edge (guest views only) ---- */
+  body:not(.dj)::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    pointer-events: none;
+    padding: 6px;
+    background: conic-gradient(from 0deg,
+      #ff2e88, #ff6b00, #ffd500, #a6ff00, #00e5c0, #8b2bff, #ff2e88);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+            mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+            mask-composite: exclude;
+    filter: drop-shadow(0 0 6px rgba(255,46,136,.8));
+    animation: led-flow 6s linear infinite;
+  }
+  @keyframes led-flow {
+    from { filter: hue-rotate(0deg)   drop-shadow(0 0 6px rgba(255,46,136,.8)); }
+    to   { filter: hue-rotate(360deg) drop-shadow(0 0 6px rgba(255,46,136,.8)); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    body:not(.dj)::before { animation: none; }
+  }
 </style>
 </head>
 <body>
