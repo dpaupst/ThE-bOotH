@@ -233,6 +233,37 @@ function findEvent(code) {
   return events.get(String(code).toUpperCase()) || null;
 }
 
+// ---- per-phone request rate limit ----
+// Max 6 accepted request submissions per guest per rolling hour, per
+// event (Doug's rule, Dec 13). Duplicates that bump the ×count count
+// toward the 6. Guests are identified by the persistent guest id the
+// guest page keeps in localStorage (same phone = same id); requests
+// without one fall back to IP. Counters live in memory only — a
+// restart resets them, which is fine for a party.
+const RATE_LIMIT = 6;
+const RATE_WINDOW_MS = 60 * 60 * 1000;
+const rateHits = new Map(); // "CODE|guest" -> [timestamps]
+
+function rateKey(req, ev, body) {
+  const gid = String((body && body.guestId) || '').trim().slice(0, 64);
+  if (gid) return ev.code + '|g:' + gid;
+  const fwd = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim();
+  return ev.code + '|ip:' + (fwd || req.socket.remoteAddress || 'unknown');
+}
+
+function rateLimited(key) {
+  const now = Date.now();
+  const hits = (rateHits.get(key) || []).filter((t) => now - t < RATE_WINDOW_MS);
+  rateHits.set(key, hits);
+  return hits.length >= RATE_LIMIT;
+}
+
+function rateRecord(key) {
+  const hits = rateHits.get(key) || [];
+  hits.push(Date.now());
+  rateHits.set(key, hits);
+}
+
 const server = http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, 'http://localhost');
@@ -288,6 +319,10 @@ const server = http.createServer(async (req, res) => {
         const artist = String(body.artist || '').trim().slice(0, 120);
         const from = String(body.from || '').trim().slice(0, 60);
         if (!song) return sendJson(res, 400, { error: 'Song title is required.' });
+        const rKey = rateKey(req, ev, body);
+        if (rateLimited(rKey)) {
+          return sendJson(res, 429, { error: "You've hit 6 requests this hour — try again in a bit." });
+        }
         // Duplicate handling: same song+artist already pending/accepted
         // stays in its spot — bump its count (×2, ×3, ...) instead of
         // adding a second queue entry. Same id/status, so anything keyed
@@ -298,6 +333,7 @@ const server = http.createServer(async (req, res) => {
           norm(x.song) === norm(song) && norm(x.artist) === norm(artist));
         if (dup) {
           dup.count = (typeof dup.count === 'number' && dup.count >= 1 ? dup.count : 1) + 1;
+          rateRecord(rKey);
           touch(ev);
           persist();
           return sendJson(res, 201, { request: dup, duplicate: true });
@@ -307,6 +343,7 @@ const server = http.createServer(async (req, res) => {
           song, artist, from, status: 'pending', createdAt: Date.now(), count: 1,
         };
         ev.requests.push(r);
+        rateRecord(rKey);
         touch(ev);
         persist();
         return sendJson(res, 201, { request: r });
