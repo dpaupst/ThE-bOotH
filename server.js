@@ -42,6 +42,7 @@ function loadSnapshot(data) {
   for (const ev of data.events) {
     if (!ev || typeof ev.code !== 'string' || typeof ev.name !== 'string') continue;
     if (!Array.isArray(ev.requests)) ev.requests = [];
+    if (!Array.isArray(ev.blockedGuests)) ev.blockedGuests = [];
     if (typeof ev.createdAt !== 'number') ev.createdAt = Date.now();
     if (typeof ev.updatedAt !== 'number') ev.updatedAt = ev.createdAt;
     events.set(String(ev.code).toUpperCase(), ev);
@@ -206,6 +207,14 @@ function newCode() {
   return code;
 }
 
+// Requests carry the sending phone's identity (guestKey) server-side so
+// the DJ can block that phone; never expose it in API responses.
+function publicRequest(r) {
+  if (!r || typeof r !== 'object') return r;
+  const { guestKey, ...rest } = r;
+  return rest;
+}
+
 function publicEvent(ev) {
   return { code: ev.code, name: ev.name, createdAt: ev.createdAt, ended: !!ev.endedAt, requestCount: ev.requests.length , tipEmail: ev.tipEmail || ''};
 }
@@ -244,11 +253,18 @@ const RATE_LIMIT = 6;
 const RATE_WINDOW_MS = 60 * 60 * 1000;
 const rateHits = new Map(); // "CODE|guest" -> [timestamps]
 
-function rateKey(req, ev, body) {
+// Per-phone identity: the persistent guest id from localStorage when the
+// guest page sends one, IP as fallback. Shared by the rate limit and by
+// DJ blocking, so a refresh keeps the same identity for both.
+function guestIdentity(req, body) {
   const gid = String((body && body.guestId) || '').trim().slice(0, 64);
-  if (gid) return ev.code + '|g:' + gid;
+  if (gid) return 'g:' + gid;
   const fwd = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim();
-  return ev.code + '|ip:' + (fwd || req.socket.remoteAddress || 'unknown');
+  return 'ip:' + (fwd || req.socket.remoteAddress || 'unknown');
+}
+
+function rateKey(req, ev, body) {
+  return ev.code + '|' + guestIdentity(req, body);
 }
 
 function rateLimited(key) {
@@ -285,13 +301,13 @@ const server = http.createServer(async (req, res) => {
       const name = String(body.name || '').trim().slice(0, 80);
       if (!name) return sendJson(res, 400, { error: 'Event name is required.' });
       const code = newCode();
-      const ev = { code, name, createdAt: Date.now(), updatedAt: Date.now(), endedAt: null, requests: [] , tipEmail: String(body.tipEmail || '').trim().slice(0, 120)};
+      const ev = { code, name, createdAt: Date.now(), updatedAt: Date.now(), endedAt: null, requests: [], blockedGuests: [], tipEmail: String(body.tipEmail || '').trim().slice(0, 120)};
       events.set(code, ev);
       persist();
       return sendJson(res, 201, { event: publicEvent(ev) });
     }
 
-    const m = p.match(/^\/api\/events\/([A-Za-z0-9]+)(\/requests(?:\/([A-Za-z0-9-]+))?(?:\/(accept|decline|play|played|skip|requeue|remove))?|\/end)?$/);
+    const m = p.match(/^\/api\/events\/([A-Za-z0-9]+)(\/requests(?:\/([A-Za-z0-9-]+))?(?:\/(accept|decline|play|played|skip|requeue|remove|block))?|\/end)?$/);
     if (m) {
       const ev = findEvent(m[1]);
       if (!ev) return sendJson(res, 404, { error: 'Event not found. Check the party code.' });
@@ -309,7 +325,7 @@ const server = http.createServer(async (req, res) => {
       }
 
       if (sub === '/requests' && req.method === 'GET') {
-        return sendJson(res, 200, { event: publicEvent(ev), requests: ev.requests });
+        return sendJson(res, 200, { event: publicEvent(ev), requests: ev.requests.map(publicRequest) });
       }
 
       if (sub === '/requests' && req.method === 'POST') {
@@ -319,6 +335,11 @@ const server = http.createServer(async (req, res) => {
         const artist = String(body.artist || '').trim().slice(0, 120);
         const from = String(body.from || '').trim().slice(0, 60);
         if (!song) return sendJson(res, 400, { error: 'Song title is required.' });
+        const identity = guestIdentity(req, body);
+        if (!Array.isArray(ev.blockedGuests)) ev.blockedGuests = [];
+        if (ev.blockedGuests.includes(identity)) {
+          return sendJson(res, 403, { error: "You can't send requests to this event." });
+        }
         const rKey = rateKey(req, ev, body);
         if (rateLimited(rKey)) {
           return sendJson(res, 429, { error: "You've hit 6 requests this hour — try again in a bit." });
@@ -336,23 +357,38 @@ const server = http.createServer(async (req, res) => {
           rateRecord(rKey);
           touch(ev);
           persist();
-          return sendJson(res, 201, { request: dup, duplicate: true });
+          return sendJson(res, 201, { request: publicRequest(dup), duplicate: true });
         }
         const r = {
           id: 'r' + (++seq) + Date.now().toString(36),
-          song, artist, from, status: 'pending', createdAt: Date.now(), count: 1,
+          song, artist, from, status: 'pending', createdAt: Date.now(), count: 1, guestKey: identity,
         };
         ev.requests.push(r);
         rateRecord(rKey);
         touch(ev);
         persist();
-        return sendJson(res, 201, { request: r });
+        return sendJson(res, 201, { request: publicRequest(r) });
       }
 
       if (m[3] && m[4] && req.method === 'POST') {
         const r = ev.requests.find((x) => x.id === m[3]);
         if (!r) return sendJson(res, 404, { error: 'Request not found.' });
         const action = m[4];
+        if (action === 'block') {
+          // Ban the phone that sent this request for the rest of the
+          // event. Requests from before blocking existed have no stored
+          // identity, so there is no phone to ban for those.
+          if (!r.guestKey) {
+            return sendJson(res, 400, { error: "Can't block this guest \u2014 this request came in before blocking was added. New requests can be blocked." });
+          }
+          if (!Array.isArray(ev.blockedGuests)) ev.blockedGuests = [];
+          if (!ev.blockedGuests.includes(r.guestKey)) ev.blockedGuests.push(r.guestKey);
+          const before = ev.requests.length;
+          ev.requests = ev.requests.filter((x) => !(x.guestKey === r.guestKey && x.status === 'pending'));
+          touch(ev);
+          persist();
+          return sendJson(res, 200, { blocked: true, removed: before - ev.requests.length, request: publicRequest(r), event: publicEvent(ev) });
+        }
         if (action === 'accept') r.status = 'accepted';
         else if (action === 'decline') r.status = 'declined';
         else if (action === 'play') r.status = 'playing';
@@ -362,7 +398,7 @@ const server = http.createServer(async (req, res) => {
         else if (action === 'remove') ev.requests = ev.requests.filter((x) => x.id !== r.id);
         touch(ev);
         persist();
-        return sendJson(res, 200, { request: r, event: publicEvent(ev) });
+        return sendJson(res, 200, { request: publicRequest(r), event: publicEvent(ev) });
       }
 
       return sendJson(res, 404, { error: 'Not found.' });
