@@ -600,6 +600,7 @@
       else if (r.status === 'declined' || r.status === 'skipped') actions = '<button data-a="requeue">Back to queue</button>';
       else if (r.status === 'played') actions = '<button data-a="requeue">Play again</button>';
       actions += '<button data-a="remove">Remove</button>';
+      actions += '<button data-a="block" class="no">Block</button>';
       return '<div class="q-item"><div class="song">' + esc(r.song) +
         (r.count > 1 ? '<span class="badge count">&times;' + r.count + '</span>' : '') +
         '<span class="badge ' + r.status + '">' + r.status.toUpperCase() + '</span></div>' +
@@ -611,7 +612,14 @@
       b.onclick = async () => {
         const id = b.parentElement.dataset.id;
         const a = b.dataset.a;
-        await fetch('/api/events/' + djEvent.code + '/requests/' + id + '/' + a, { method: 'POST' });
+        if (a === 'block' && !confirm('Block this guest? They will not be able to send any more requests to this event, and their pending requests will be removed.')) return;
+        try {
+          const resp = await fetch('/api/events/' + djEvent.code + '/requests/' + id + '/' + a, { method: 'POST' });
+          if (!resp.ok) {
+            const d = await resp.json().catch(() => ({}));
+            alert(d.error || 'That did not work. Try again.');
+          }
+        } catch (e) { alert('Could not reach the server. Try again.'); }
         renderDjSoon();
       };
     });
